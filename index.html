@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch làm việc</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --blue: #075c9b;
+      --blue-dark: #064f85;
+      --light-blue: #cfe0f2;
+      --soft-blue: #eaf3fc;
+      --orange: #ff7a2a;
+      --white: #ffffff;
+      --line: rgba(7, 92, 155, 0.18);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px;
+      background: #eef4fb;
+      font-family: "Montserrat", Arial, Helvetica, sans-serif;
+      color: var(--blue);
+    }
+
+    .page {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+    }
+
+    .poster-form {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: calc(100vh - 48px);
+      padding: 58px 44px 42px;
+      background: var(--light-blue);
+      box-shadow: 0 22px 45px rgba(7, 92, 155, 0.16);
+    }
+
+    .poster-form::before,
+    .poster-form::after {
+      content: "";
+      position: absolute;
+      width: 270px;
+      height: 270px;
+      opacity: 0.2;
+      background-image:
+        linear-gradient(90deg, transparent 41%, #ffffff 41%, #ffffff 55%, transparent 55%),
+        linear-gradient(0deg, transparent 41%, #ffffff 41%, #ffffff 55%, transparent 55%),
+        radial-gradient(circle at 22% 22%, transparent 0 15px, #ffffff 16px 28px, transparent 29px),
+        radial-gradient(circle at 78% 22%, transparent 0 15px, #ffffff 16px 28px, transparent 29px),
+        radial-gradient(circle at 22% 78%, transparent 0 15px, #ffffff 16px 28px, transparent 29px),
+        radial-gradient(circle at 78% 78%, transparent 0 15px, #ffffff 16px 28px, transparent 29px);
+      background-size: 100% 100%;
+      pointer-events: none;
+    }
+
+    .poster-form::before {
+      top: -40px;
+      left: -54px;
+    }
+
+    .poster-form::after {
+      right: -70px;
+      bottom: -70px;
+      transform: rotate(180deg);
+    }
+
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin: 0;
+      text-align: center;
+      color: var(--blue);
+      font-size: clamp(42px, 7vw, 72px);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -2px;
+      text-transform: uppercase;
+    }
+
+    .time-card {
+      width: min(760px, 94%);
+      margin: 34px auto 38px;
+      padding: 22px 26px 24px;
+      background: var(--white);
+      border-radius: 38px;
+      text-align: center;
+    }
+
+    .current-day {
+      margin: 0 0 8px;
+      color: var(--blue);
+      font-size: clamp(28px, 4.2vw, 46px);
+      font-weight: 900;
+      line-height: 1.05;
+    }
+
+    .current-time {
+      margin: 0;
+      color: var(--orange);
+      font-size: clamp(28px, 4.8vw, 54px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .table-card {
+      overflow-x: auto;
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 34px;
+      padding: 18px;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+    }
+
+    table {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      overflow: hidden;
+      border-radius: 24px;
+      background: var(--white);
+    }
+
+    th,
+    td {
+      border-right: 2px solid var(--line);
+      border-bottom: 2px solid var(--line);
+      text-align: center;
+    }
+
+    th:last-child,
+    td:last-child {
+      border-right: none;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      padding: 18px 10px;
+      background: #f7fbff;
+      color: var(--blue);
+    }
+
+    .first-col {
+      width: 120px;
+      background: #f7fbff;
+      color: var(--blue);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .day-name {
+      display: block;
+      margin-bottom: 6px;
+      font-size: clamp(18px, 2vw, 28px);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .date-text {
+      display: block;
+      color: #2b5f8d;
+      font-size: clamp(13px, 1.4vw, 17px);
+      font-weight: 700;
+    }
+
+    .row-label {
+      height: 116px;
+      background: #f7fbff;
+      color: var(--blue);
+      font-size: 26px;
+      font-weight: 900;
+    }
+
+    .check-cell {
+      height: 116px;
+      cursor: pointer;
+      background: #ffffff;
+      color: var(--orange);
+      font-size: 58px;
+      font-weight: 900;
+      line-height: 1;
+      user-select: none;
+      transition: 0.18s ease;
+    }
+
+    .check-cell:hover {
+      background: var(--soft-blue);
+    }
+
+    .check-cell.checked::after {
+      content: "✕";
+      display: inline-block;
+      color: #e12626;
+      transform: translateY(3px);
+    }
+
+    .today-col {
+      background: #fff4e8 !important;
+      box-shadow: inset 0 0 0 5px var(--orange);
+    }
+
+    .note {
+      margin: 22px 0 0;
+      text-align: center;
+      color: var(--blue);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    button {
+      border: none;
+      border-radius: 18px;
+      padding: 16px 34px;
+      background: var(--blue);
+      color: white;
+      font-family: "Montserrat", Arial, sans-serif;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 14px 28px rgba(7, 92, 155, 0.25);
+      transition: 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: var(--blue-dark);
+    }
+
+    .pdf-only {
+      position: fixed;
+      left: -99999px;
+      top: 0;
+      width: 1180px;
+      background: var(--light-blue);
+      padding: 58px 44px 42px;
+      font-family: "Montserrat", Arial, Helvetica, sans-serif;
+      color: var(--blue);
+    }
+
+    .pdf-only h1 {
+      margin-bottom: 44px;
+    }
+
+    .pdf-only .table-card {
+      overflow: visible;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        padding: 12px;
+      }
+
+      .poster-form {
+        min-height: calc(100vh - 24px);
+        padding: 42px 18px 30px;
+      }
+
+      .time-card {
+        border-radius: 28px;
+        margin: 28px auto 28px;
+      }
+
+      .table-card {
+        border-radius: 24px;
+        padding: 10px;
+      }
+
+      .note {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="poster-form">
+      <div class="content">
+        <h1>Lịch làm việc</h1>
+
+        <div class="time-card">
+          <p class="current-day" id="currentDayText"></p>
+          <p class="current-time" id="currentTimeText"></p>
+        </div>
+
+        <div class="table-card">
+          <table id="workScheduleTable">
+            <thead>
+              <tr id="tableHeader">
+                <th class="first-col">Buổi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="morningRow">
+                <td class="row-label">Sáng</td>
+              </tr>
+              <tr id="afternoonRow">
+                <td class="row-label">Chiều</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="note">Bấm vào từng ô Sáng/Chiều để đánh dấu chéo hoặc bỏ đánh dấu.</p>
+
+        <div class="actions">
+          <button id="exportPdfBtn">Xuất kết quả PDF</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const dayNames = [
+      "Chủ nhật",
+      "Thứ hai",
+      "Thứ ba",
+      "Thứ tư",
+      "Thứ năm",
+      "Thứ sáu",
+      "Thứ bảy"
+    ];
+
+    const tableHeader = document.getElementById("tableHeader");
+    const morningRow = document.getElementById("morningRow");
+    const afternoonRow = document.getElementById("afternoonRow");
+    const currentDayText = document.getElementById("currentDayText");
+    const currentTimeText = document.getElementById("currentTimeText");
+    const exportPdfBtn = document.getElementById("exportPdfBtn");
+
+    function padNumber(number) {
+      return String(number).padStart(2, "0");
+    }
+
+    function formatDate(date) {
+      return `${padNumber(date.getDate())}/${padNumber(date.getMonth() + 1)}/${date.getFullYear()}`;
+    }
+
+    function formatTime(date) {
+      return `${padNumber(date.getHours())}:${padNumber(date.getMinutes())}:${padNumber(date.getSeconds())}`;
+    }
+
+    function getCurrentWeekDates() {
+      const today = new Date();
+      const todayIndex = today.getDay();
+      const mondayOffset = todayIndex === 0 ? -6 : 1 - todayIndex;
+      const monday = new Date(today);
+      monday.setHours(0, 0, 0, 0);
+      monday.setDate(today.getDate() + mondayOffset);
+
+      const weekDates = [];
+      for (let i = 0; i < 7; i++) {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+        weekDates.push(date);
+      }
+
+      return weekDates;
+    }
+
+    function isSameDate(dateA, dateB) {
+      return (
+        dateA.getDate() === dateB.getDate() &&
+        dateA.getMonth() === dateB.getMonth() &&
+        dateA.getFullYear() === dateB.getFullYear()
+      );
+    }
+
+    function createScheduleTable() {
+      const weekDates = getCurrentWeekDates();
+      const today = new Date();
+
+      weekDates.forEach((date, index) => {
+        const th = document.createElement("th");
+        th.dataset.dayIndex = index;
+        th.innerHTML = `
+          <span class="day-name">${dayNames[date.getDay()]}</span>
+          <span class="date-text">${formatDate(date)}</span>
+        `;
+
+        const morningCell = document.createElement("td");
+        morningCell.className = "check-cell";
+        morningCell.dataset.day = dayNames[date.getDay()];
+        morningCell.dataset.date = formatDate(date);
+        morningCell.dataset.session = "Sáng";
+
+        const afternoonCell = document.createElement("td");
+        afternoonCell.className = "check-cell";
+        afternoonCell.dataset.day = dayNames[date.getDay()];
+        afternoonCell.dataset.date = formatDate(date);
+        afternoonCell.dataset.session = "Chiều";
+
+        if (isSameDate(date, today)) {
+          th.classList.add("today-col");
+          morningCell.classList.add("today-col");
+          afternoonCell.classList.add("today-col");
+        }
+
+        morningCell.addEventListener("click", () => {
+          morningCell.classList.toggle("checked");
+        });
+
+        afternoonCell.addEventListener("click", () => {
+          afternoonCell.classList.toggle("checked");
+        });
+
+        tableHeader.appendChild(th);
+        morningRow.appendChild(morningCell);
+        afternoonRow.appendChild(afternoonCell);
+      });
+    }
+
+    function updateClock() {
+      const now = new Date();
+      currentDayText.textContent = `${dayNames[now.getDay()]} - ${formatDate(now)}`;
+      currentTimeText.textContent = formatTime(now);
+    }
+
+    function refreshTodayHighlight() {
+      const now = new Date();
+      const cells = document.querySelectorAll("th[data-day-index], .check-cell");
+
+      cells.forEach(cell => cell.classList.remove("today-col"));
+
+      document.querySelectorAll(".check-cell").forEach(cell => {
+        const [day, month, year] = cell.dataset.date.split("/").map(Number);
+        const cellDate = new Date(year, month - 1, day);
+        if (isSameDate(cellDate, now)) {
+          cell.classList.add("today-col");
+        }
+      });
+
+      document.querySelectorAll("th[data-day-index]").forEach(th => {
+        const dateText = th.querySelector(".date-text").textContent;
+        const [day, month, year] = dateText.split("/").map(Number);
+        const headerDate = new Date(year, month - 1, day);
+        if (isSameDate(headerDate, now)) {
+          th.classList.add("today-col");
+        }
+      });
+    }
+
+    async function exportPdf() {
+      const { jsPDF } = window.jspdf;
+      const originalPoster = document.querySelector(".poster-form");
+      const pdfPoster = originalPoster.cloneNode(true);
+
+      pdfPoster.classList.add("pdf-only");
+
+      const timeCard = pdfPoster.querySelector(".time-card");
+      const note = pdfPoster.querySelector(".note");
+      const actions = pdfPoster.querySelector(".actions");
+
+      if (timeCard) timeCard.remove();
+      if (note) note.remove();
+      if (actions) actions.remove();
+
+      document.body.appendChild(pdfPoster);
+
+      try {
+        const canvas = await html2canvas(pdfPoster, {
+          scale: 2,
+          backgroundColor: "#cfe0f2",
+          useCORS: true
+        });
+
+        const imageData = canvas.toDataURL("image/png");
+        const pdf = new jsPDF({
+          orientation: "landscape",
+          unit: "mm",
+          format: "a4"
+        });
+
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const imageRatio = canvas.width / canvas.height;
+        const pageRatio = pageWidth / pageHeight;
+
+        let imageWidth;
+        let imageHeight;
+        let x;
+        let y;
+
+        if (imageRatio > pageRatio) {
+          imageWidth = pageWidth;
+          imageHeight = pageWidth / imageRatio;
+          x = 0;
+          y = (pageHeight - imageHeight) / 2;
+        } else {
+          imageHeight = pageHeight;
+          imageWidth = pageHeight * imageRatio;
+          x = (pageWidth - imageWidth) / 2;
+          y = 0;
+        }
+
+        pdf.addImage(imageData, "PNG", x, y, imageWidth, imageHeight);
+        pdf.save("lich-lam-viec.pdf");
+      } finally {
+        pdfPoster.remove();
+      }
+    }
+
+    createScheduleTable();
+    updateClock();
+    refreshTodayHighlight();
+
+    setInterval(() => {
+      updateClock();
+      refreshTodayHighlight();
+    }, 1000);
+
+    exportPdfBtn.addEventListener("click", exportPdf);
+  </script>
+</body>
+</html>
